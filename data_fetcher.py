@@ -52,20 +52,36 @@ class DataFetcher:
             return None
 
     def get_stock_info(self, symbol: str) -> Optional[Dict]:
-        """Get detailed stock information"""
+        """Get detailed stock information with 52-week high/low"""
         try:
             ticker = yf.Ticker(symbol)
             info = ticker.info
 
+            # Get current price
+            current_price = info.get('currentPrice', info.get('regularMarketPrice', 0))
+
+            # Get 52-week high/low
+            fifty_two_week_high = info.get('fiftyTwoWeekHigh', 0)
+            fifty_two_week_low = info.get('fiftyTwoWeekLow', 0)
+
+            # Calculate distance from 52-week high
+            if fifty_two_week_high and current_price:
+                distance_from_high = ((fifty_two_week_high - current_price) / fifty_two_week_high) * 100
+            else:
+                distance_from_high = None
+
             return {
                 'symbol': symbol,
                 'name': info.get('longName', symbol),
-                'price': info.get('currentPrice', info.get('regularMarketPrice', 0)),
+                'price': current_price,
                 'volume': info.get('volume', 0),
                 'market_cap': info.get('marketCap', 0),
                 'pe_ratio': info.get('trailingPE', None),
                 'sector': info.get('sector', 'Unknown'),
                 'industry': info.get('industry', 'Unknown'),
+                'fifty_two_week_high': fifty_two_week_high,
+                'fifty_two_week_low': fifty_two_week_low,
+                'distance_from_high': distance_from_high,  # % below 52W high
             }
         except Exception as e:
             print(f"Error fetching info for {symbol}: {e}")

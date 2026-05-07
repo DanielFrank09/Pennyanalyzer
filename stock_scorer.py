@@ -23,6 +23,7 @@ class StockScorer:
         gpt_analysis = stock_data.get('gpt_analysis', {})
         technical_signals = stock_data.get('technical_signals', {})
         predictions = stock_data.get('predictions', {})
+        info = stock_data.get('info', {})
 
         # GPT Opportunity Score (0-100)
         gpt_score = gpt_analysis.get('opportunity_score', 0) * 0.3
@@ -64,6 +65,16 @@ class StockScorer:
 
         if gpt_analysis.get('recommendation') == 'strong_buy':
             composite *= 1.15
+
+        # NEW: Penalty for stocks near 52-week high (risky!)
+        distance_from_high = info.get('distance_from_high')
+        if distance_from_high is not None:
+            if distance_from_high < 5:  # Within 5% of 52W high
+                composite *= 0.70  # -30% penalty (too risky at top)
+            elif distance_from_high < 10:  # Within 10% of 52W high
+                composite *= 0.85  # -15% penalty
+            elif distance_from_high < 15:  # Within 15% of 52W high
+                composite *= 0.95  # -5% penalty
 
         return min(composite, 100)  # Cap at 100
 

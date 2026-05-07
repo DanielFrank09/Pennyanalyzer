@@ -54,6 +54,7 @@ class TelegramStockBot:
         self.position_sizer = PositionSizer()
         self.currency = CurrencyConverter()
         self.investja = InvestjaMode()
+        self.last_best_pick = None  # Store last /bestpick for /why command
 
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /start command"""
@@ -98,6 +99,7 @@ Let's find some profitable stocks! 🚀📈
 
 *Analysis (with news sentiment):*
 /bestpick - Get the #1 stock to buy now
+/why - Detailed explanation of the best pick
 /quick - Quick scan (top 5 stocks)
 /scan - Full market scan (20 stocks)
 /analyze TSLA - Analyze specific stock + news
@@ -581,6 +583,9 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
             exp_profit = self.currency.format_price(position_info['expected_profit'])
             stop_loss = self.currency.format_price(position_info['stop_loss_amount'])
 
+            # Store for /why command
+            self.last_best_pick = best_stock
+
             message = f"""
 🏆 *BEST PICK RIGHT NOW*
 
@@ -606,6 +611,8 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
 🛑 Stop Loss: {stop_loss} (-7%)
 ⚖️ Risk/Reward: {position_info['risk_reward_ratio']:.1f}:1
 
+*Want more details?* Use `/why` for deep analysis
+
 *Ready to invest?*
 `/invested {symbol} {price:.2f} {position_info['recommended_shares']}`
 """
@@ -615,6 +622,204 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
         except Exception as e:
             logger.error(f"Best pick error: {e}")
             await update.message.reply_text(f"Error finding best pick: {str(e)}")
+
+    async def why_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /why command - explain why the last best pick was recommended"""
+        if not self.last_best_pick:
+            await update.message.reply_text(
+                "No recent recommendation found.\n\n"
+                "Use /bestpick first to get a recommendation, then /why to see detailed reasoning.",
+                parse_mode=ParseMode.MARKDOWN
+            )
+            return
+
+        try:
+            stock = self.last_best_pick
+            info = stock.get('info', {})
+            pred = stock.get('predictions', {})
+            gpt = stock.get('gpt_analysis', {})
+            signals = stock.get('technical_signals', {})
+
+            symbol = stock.get('symbol', 'N/A')
+            name = info.get('name', 'N/A')
+            price = info.get('price', 0)
+            score = stock.get('composite_score', 0)
+
+            # Get all the detailed metrics
+            return_7d = pred.get('expected_return_7d', 0) * 100
+            return_30d = pred.get('expected_return_30d', 0) * 100
+            confidence = pred.get('confidence', 0)
+
+            overall_signal = signals.get('overall_signal', 0)
+            rsi_signal = signals.get('rsi_signal', 0)
+            macd_signal = signals.get('macd_signal', 0)
+            volume_signal = signals.get('volume_signal', 0)
+            momentum_signal = signals.get('momentum_signal', 0)
+
+            recommendation = gpt.get('recommendation', 'N/A').upper()
+            reasoning = gpt.get('reasoning', 'N/A')
+            profit_potential = gpt.get('profit_potential', 'N/A').upper()
+            risk_score = gpt.get('risk_score', 50)
+            opportunity_score = gpt.get('opportunity_score', 50)
+
+            # 52-week high info
+            fifty_two_week_high = info.get('fifty_two_week_high', 0)
+            distance_from_high = info.get('distance_from_high', 0)
+
+            # Get news sentiment
+            news_section = ""
+            try:
+                if self.realtime_scanner and hasattr(self.realtime_scanner, 'news_analyzer'):
+                    news_analysis = await asyncio.to_thread(
+                        self.realtime_scanner.news_analyzer.get_comprehensive_analysis,
+                        symbol
+                    )
+                    sentiment = news_analysis.get('sentiment', {})
+                    sentiment_label = sentiment.get('sentiment_label', 'Neutral')
+                    sentiment_score = sentiment.get('sentiment_score', 0)
+                    news_count = sentiment.get('news_count', 0)
+                    bullish = sentiment.get('bullish_count', 0)
+                    bearish = sentiment.get('bearish_count', 0)
+                    headlines = sentiment.get('recent_headlines', [])
+
+                    sentiment_emoji = {
+                        'Very Bullish': '🚀',
+                        'Bullish': '📈',
+                        'Neutral': '➖',
+                        'Bearish': '📉',
+                        'Very Bearish': '🔴'
+                    }.get(sentiment_label, '❓')
+
+                    news_section = f"""
+📰 *NEWS ANALYSIS*
+• Sentiment: {sentiment_emoji} {sentiment_label} ({sentiment_score:+.2f})
+• Articles: {news_count} ({bullish} bullish, {bearish} bearish)
+"""
+                    if headlines:
+                        news_section += f"\n*Recent Headlines:*\n"
+                        for headline in headlines[:3]:
+                            news_section += f"• {headline[:65]}...\n"
+            except Exception as e:
+                logger.debug(f"Could not get news for {symbol}: {e}")
+
+            # Build detailed explanation
+            message = f"""
+📊 *DETAILED ANALYSIS: {symbol}*
+
+*{name}*
+Current Price: ${price:.2f}
+
+━━━━━━━━━━━━━━━━━━━━━━
+*🎯 OVERALL SCORE: {score:.1f}/100*
+━━━━━━━━━━━━━━━━━━━━━━
+
+*WHY THIS IS THE BEST PICK:*
+
+1️⃣ *AI PREDICTION*
+• 7-Day Forecast: {return_7d:+.1f}%
+• 30-Day Forecast: {return_30d:+.1f}%
+• Confidence: {confidence:.1%}
+• Profit Potential: {profit_potential}
+
+2️⃣ *TECHNICAL SIGNALS*
+• Overall Signal: {overall_signal:.2f} ({self._signal_label(overall_signal)})
+• RSI: {rsi_signal:.2f} ({self._signal_label(rsi_signal)})
+• MACD: {macd_signal:.2f} ({self._signal_label(macd_signal)})
+• Volume: {volume_signal:.2f} ({self._signal_label(volume_signal)})
+• Momentum: {momentum_signal:.2f} ({self._signal_label(momentum_signal)})
+
+3️⃣ *RISK ASSESSMENT*
+• Risk Score: {risk_score:.0f}/100 ({self._risk_label(risk_score)})
+• Opportunity Score: {opportunity_score:.0f}/100
+• Recommendation: {recommendation}
+
+4️⃣ *PRICE POSITION*
+• 52-Week High: ${fifty_two_week_high:.2f}
+• Distance from High: {distance_from_high:.1f}% below
+• Status: {self._position_label(distance_from_high)}
+{news_section}
+━━━━━━━━━━━━━━━━━━━━━━
+*💡 REASONING:*
+{reasoning}
+
+━━━━━━━━━━━━━━━━━━━━━━
+*KEY TAKEAWAYS:*
+{self._generate_takeaways(stock)}
+
+_This stock scored highest among all analyzed stocks right now._
+"""
+
+            await update.message.reply_text(message, parse_mode=ParseMode.MARKDOWN)
+
+        except Exception as e:
+            logger.error(f"Why command error: {e}")
+            await update.message.reply_text(f"Error generating explanation: {str(e)}")
+
+    def _signal_label(self, signal: float) -> str:
+        """Convert signal value to label"""
+        if signal > 0.6:
+            return "Strong Bullish"
+        elif signal > 0.3:
+            return "Bullish"
+        elif signal > -0.3:
+            return "Neutral"
+        elif signal > -0.6:
+            return "Bearish"
+        else:
+            return "Strong Bearish"
+
+    def _risk_label(self, risk: float) -> str:
+        """Convert risk score to label"""
+        if risk < 30:
+            return "Low Risk"
+        elif risk < 50:
+            return "Moderate Risk"
+        elif risk < 70:
+            return "High Risk"
+        else:
+            return "Very High Risk"
+
+    def _position_label(self, distance: float) -> str:
+        """Label stock position relative to 52W high"""
+        if distance < 5:
+            return "⚠️ Near all-time high (risky)"
+        elif distance < 15:
+            return "⚡ Close to highs (moderate risk)"
+        elif distance < 30:
+            return "✅ Good entry point"
+        else:
+            return "🚀 Far from highs (best value)"
+
+    def _generate_takeaways(self, stock: dict) -> str:
+        """Generate key takeaways"""
+        takeaways = []
+
+        pred = stock.get('predictions', {})
+        signals = stock.get('technical_signals', {})
+        info = stock.get('info', {})
+
+        return_7d = pred.get('expected_return_7d', 0)
+        overall_signal = signals.get('overall_signal', 0)
+        distance_from_high = info.get('distance_from_high', 0)
+
+        # Positive factors
+        if return_7d > 0.10:
+            takeaways.append("✅ Strong upward prediction (+10%+ in 7 days)")
+        if overall_signal > 0.5:
+            takeaways.append("✅ Technical indicators show bullish momentum")
+        if distance_from_high and distance_from_high > 20:
+            takeaways.append("✅ Far from 52-week high (room to grow)")
+
+        # Risk factors
+        if distance_from_high and distance_from_high < 10:
+            takeaways.append("⚠️ Near 52-week high (watch for reversal)")
+        if signals.get('volume_signal', 0) > 0.7:
+            takeaways.append("✅ Strong volume confirms the move")
+
+        if not takeaways:
+            takeaways.append("• Balanced risk/reward profile")
+
+        return "\n".join(takeaways)
 
     async def invested_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /invested command - track an investment"""
@@ -1330,6 +1535,7 @@ To adjust dynamic thresholds, edit `dynamic_stock_manager.py`
 
         # Analysis commands
         self.app.add_handler(CommandHandler("bestpick", self.best_pick_command))
+        self.app.add_handler(CommandHandler("why", self.why_command))
         self.app.add_handler(CommandHandler("scan", self.scan_command))
         self.app.add_handler(CommandHandler("quick", self.quick_scan_command))
         self.app.add_handler(CommandHandler("analyze", self.analyze_command))
