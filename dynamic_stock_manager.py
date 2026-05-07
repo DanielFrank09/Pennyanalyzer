@@ -28,8 +28,8 @@ class DynamicStockManager:
 
         # Performance tracking
         self.min_score_threshold = 40  # Remove stocks below this score
-        self.max_watchlist_size = 200
-        self.min_watchlist_size = 50
+        self.max_watchlist_size = 500  # Increased from 200
+        self.min_watchlist_size = 200  # Increased from 50
 
     def _load_cache(self) -> Dict:
         """Load cached stock data"""
@@ -87,7 +87,7 @@ class DynamicStockManager:
         logger.info(f"✅ Discovered {len(new_stocks)} new stocks")
         return list(new_stocks)
 
-    def _find_volume_leaders(self, limit: int = 30) -> Set[str]:
+    def _find_volume_leaders(self, limit: int = 100) -> Set[str]:
         """Find stocks with exceptional volume"""
         try:
             logger.info("  Scanning volume leaders...")
@@ -123,7 +123,7 @@ class DynamicStockManager:
             logger.error(f"Error finding volume leaders: {e}")
             return set()
 
-    def _find_price_gainers(self, limit: int = 30) -> Set[str]:
+    def _find_price_gainers(self, limit: int = 100) -> Set[str]:
         """Find stocks with strong recent price momentum"""
         try:
             logger.info("  Scanning price gainers...")
@@ -173,7 +173,7 @@ class DynamicStockManager:
             logger.error(f"Error finding price gainers: {e}")
             return set()
 
-    def _find_breakouts(self, limit: int = 20) -> Set[str]:
+    def _find_breakouts(self, limit: int = 100) -> Set[str]:
         """Find stocks breaking out of technical patterns"""
         try:
             logger.info("  Scanning for breakouts...")
@@ -214,7 +214,7 @@ class DynamicStockManager:
             logger.error(f"Error finding breakouts: {e}")
             return set()
 
-    def _find_sector_opportunities(self, limit: int = 20) -> Set[str]:
+    def _find_sector_opportunities(self, limit: int = 100) -> Set[str]:
         """Find opportunities in trending sectors"""
         try:
             logger.info("  Scanning sector opportunities...")

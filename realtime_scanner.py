@@ -46,54 +46,87 @@ class RealtimeScanner:
         self.top_performers = []  # Dynamic top 10 list
 
     def _build_comprehensive_watchlist(self) -> List[str]:
-        """Build list of 200+ stocks to scan"""
+        """Build list of 500+ stocks to scan"""
         stocks = []
 
-        # Penny stocks (under $5)
+        # Penny stocks (under $5) - EXPANDED
         penny_stocks = [
             'SNDL', 'GEVO', 'BNGO', 'OCGN', 'SENS', 'PLUG', 'FCEL', 'SOLO',
             'WKHS', 'RIDE', 'NKLA', 'FSR', 'GOEV', 'AYRO', 'ELMS', 'MULN',
             'APPH', 'ATXI', 'GBNH', 'CYCN', 'CLNN', 'TELL', 'AGRX', 'ATOS',
             'CLOV', 'BBIG', 'PROG', 'CEI', 'ATER', 'BBAI', 'SPRT', 'GFAI',
-            'LILM', 'BLNK', 'CHPT', 'ENVX', 'QS', 'LCID', 'RIVN', 'ARVL'
+            'LILM', 'BLNK', 'CHPT', 'ENVX', 'QS', 'LCID', 'RIVN', 'ARVL',
+            'ZOM', 'HITI', 'SGMD', 'MINE', 'TSNP', 'ALPP', 'ABML', 'HCMC',
+            'OZSC', 'AITX', 'TLSS', 'PASO', 'VEON', 'VERU', 'AVXL', 'AXSM'
         ]
 
-        # Growth stocks (momentum plays)
+        # Growth stocks (momentum plays) - EXPANDED
         growth_stocks = [
             'TSLA', 'NVDA', 'AMD', 'PLTR', 'COIN', 'SOFI', 'HOOD', 'RBLX',
             'NIO', 'BABA', 'PDD', 'JD', 'DKNG', 'UPST', 'AFRM', 'SQ',
             'SNOW', 'CRWD', 'ZS', 'DDOG', 'NET', 'SHOP', 'ROKU', 'PINS',
-            'UBER', 'LYFT', 'ABNB', 'DASH', 'MELI', 'SE', 'GRAB', 'NU'
+            'UBER', 'LYFT', 'ABNB', 'DASH', 'MELI', 'SE', 'GRAB', 'NU',
+            'PATH', 'BILL', 'GTLB', 'MDB', 'ESTC', 'DKNG', 'PENN', 'ARKK',
+            'ARKG', 'ARKF', 'ARKW', 'ARKQ', 'PRNT', 'IZRL', 'BETZ', 'FINX'
         ]
 
-        # Tech mega caps (for stability signals)
+        # Tech mega caps (for stability signals) - EXPANDED
         tech_stocks = [
             'AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'NFLX', 'INTC', 'CSCO',
-            'ORCL', 'CRM', 'ADBE', 'PYPL', 'V', 'MA', 'DIS', 'CMCSA'
+            'ORCL', 'CRM', 'ADBE', 'PYPL', 'V', 'MA', 'DIS', 'CMCSA',
+            'IBM', 'HPE', 'HPQ', 'DELL', 'QCOM', 'TXN', 'AVGO', 'AMAT',
+            'LRCX', 'KLAC', 'MRVL', 'MU', 'WDC', 'STX', 'SWKS', 'MCHP'
         ]
 
-        # Biotech/pharma (volatile movers)
+        # Biotech/pharma (volatile movers) - EXPANDED
         biotech_stocks = [
             'MRNA', 'BNTX', 'NVAX', 'SAVA', 'SEEL', 'BLUE', 'BMRN', 'VRTX',
-            'IONS', 'ARWR', 'CRSP', 'EDIT', 'NTLA', 'BEAM', 'FATE', 'VERV'
+            'IONS', 'ARWR', 'CRSP', 'EDIT', 'NTLA', 'BEAM', 'FATE', 'VERV',
+            'SRPT', 'ALNY', 'REGN', 'BIIB', 'GILD', 'AMGN', 'ABBV', 'LLY',
+            'PFE', 'JNJ', 'MRK', 'AZN', 'NVO', 'SNY', 'GSK', 'BMY'
         ]
 
-        # Meme stocks (high retail interest)
+        # Meme stocks (high retail interest) - EXPANDED
         meme_stocks = [
             'GME', 'AMC', 'BB', 'NOK', 'EXPR', 'KOSS', 'NAKD', 'SNDL',
-            'SPCE', 'WISH', 'CLOV', 'WKHS', 'SKLZ', 'SOFI'
+            'SPCE', 'WISH', 'CLOV', 'WKHS', 'SKLZ', 'SOFI', 'BBBY', 'BYND',
+            'TLRY', 'APHA', 'CGC', 'CRON', 'ACB', 'HEXO', 'OGI', 'SNDL'
         ]
 
-        # Energy/commodity plays
+        # Energy/commodity plays - EXPANDED
         energy_stocks = [
             'FCEL', 'PLUG', 'BE', 'RUN', 'ENPH', 'SEDG', 'NOVA', 'CSIQ',
-            'JKS', 'DQ', 'MAXN', 'SOL', 'VWDRY', 'PCRFY'
+            'JKS', 'DQ', 'MAXN', 'SOL', 'VWDRY', 'PCRFY', 'XOM', 'CVX',
+            'COP', 'SLB', 'HAL', 'OXY', 'MPC', 'PSX', 'VLO', 'HES',
+            'DVN', 'EOG', 'PXD', 'FANG', 'MRO', 'APA', 'OVV', 'MTDR'
         ]
 
-        # SPACs and recent IPOs
+        # SPACs and recent IPOs - EXPANDED
         spac_ipo_stocks = [
             'DWAC', 'CFVI', 'PHUN', 'BENE', 'IRNT', 'OPAD', 'TMC', 'GROM',
-            'LIDR', 'AVPT', 'BODY', 'CLBT', 'TALK', 'VLTA', 'PAYO', 'HIPO'
+            'LIDR', 'AVPT', 'BODY', 'CLBT', 'TALK', 'VLTA', 'PAYO', 'HIPO',
+            'DNA', 'OPEN', 'BROS', 'RIVN', 'LCID', 'GGPI', 'PSFE', 'BARK'
+        ]
+
+        # Finance/Fintech - NEW CATEGORY
+        finance_stocks = [
+            'JPM', 'BAC', 'WFC', 'C', 'GS', 'MS', 'BLK', 'SCHW',
+            'AXP', 'COF', 'USB', 'PNC', 'TFC', 'BK', 'STT', 'NTRS',
+            'SQ', 'PYPL', 'COIN', 'HOOD', 'SOFI', 'AFRM', 'UPST', 'LC'
+        ]
+
+        # Consumer/Retail - NEW CATEGORY
+        consumer_stocks = [
+            'AMZN', 'WMT', 'TGT', 'COST', 'HD', 'LOW', 'NKE', 'SBUX',
+            'MCD', 'CMG', 'YUM', 'DPZ', 'QSR', 'WING', 'EAT', 'DNUT',
+            'ETSY', 'EBAY', 'CHWY', 'W', 'BKNG', 'EXPE', 'ABNB', 'UBER'
+        ]
+
+        # Industrial/Manufacturing - NEW CATEGORY
+        industrial_stocks = [
+            'BA', 'CAT', 'DE', 'HON', 'MMM', 'GE', 'LMT', 'RTX',
+            'UPS', 'FDX', 'DAL', 'UAL', 'AAL', 'LUV', 'JBLU', 'SAVE',
+            'F', 'GM', 'TSLA', 'RIVN', 'LCID', 'NIO', 'XPEV', 'LI'
         ]
 
         # Add all categories
@@ -103,6 +136,9 @@ class RealtimeScanner:
         stocks.extend(biotech_stocks)
         stocks.extend(meme_stocks)
         stocks.extend(energy_stocks)
+        stocks.extend(finance_stocks)
+        stocks.extend(consumer_stocks)
+        stocks.extend(industrial_stocks)
         stocks.extend(spac_ipo_stocks)
 
         # Remove duplicates
