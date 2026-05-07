@@ -1,0 +1,8 @@
+{
+  "enabled": true,
+  "region": "ON",
+  "competition_start_capital": 100000,
+  "days_remaining": 31,
+  "strategy": "aggressive_growth",
+  "pause_alerts_outside_hours": true
+}

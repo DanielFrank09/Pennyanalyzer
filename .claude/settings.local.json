@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(py -m pip install --upgrade pip)",
+      "Bash(py -m pip install python-telegram-bot openai requests pandas numpy yfinance python-dotenv ta scikit-learn matplotlib schedule beautifulsoup4)",
+      "Bash(py -m pip install python-telegram-bot --no-cache-dir)",
+      "Bash(py -m pip install --user openai requests pandas numpy yfinance python-dotenv)",
+      "Bash(timeout 5 py telegram_bot.py)",
+      "Bash(py telegram_bot.py)",
+      "Bash(py test_bot.py)",
+      "Bash(curl -s \"https://api.telegram.org/bot8627029607:AAGjkxihwZiKVIwxEGN7NIaHcNyP0ixZG78/getMe\")",
+      "Bash(curl *)",
+      "Bash(py get_chat_id.py)",
+      "Bash(pip install *)",
+      "Bash(py -m pip install pytz)",
+      "Bash(python -c \"import sys; print\\(sys.version\\)\")"
+    ]
+  }
+}

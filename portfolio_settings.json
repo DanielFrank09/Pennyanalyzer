@@ -1,0 +1,7 @@
+{
+  "portfolio_value": 100000.0,
+  "risk_per_trade_pct": 2.0,
+  "max_position_pct": 10.0,
+  "min_investment": 50,
+  "conservative_mode": false
+}

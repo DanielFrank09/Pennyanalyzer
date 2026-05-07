@@ -1,0 +1,11 @@
+{
+  "default_currency": "CAD",
+  "available_currencies": [
+    "CAD",
+    "USD",
+    "EUR",
+    "GBP",
+    "AUD",
+    "JPY"
+  ]
+}

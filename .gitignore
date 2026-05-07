@@ -1,0 +1,49 @@
+# Environment variables
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Output files
+*.csv
+*.xlsx
+*.log
+
+# Cache files (keep settings, ignore cache)
+dynamic_stocks_cache.json
+stock_analysis_results.csv
+
+# Keep these JSON files
+!portfolio_settings.json
+!currency_settings.json
+!investja_settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Data
+data/
+models/
+checkpoints/
+
+# Distribution
+build/
+dist/
+*.egg-info/

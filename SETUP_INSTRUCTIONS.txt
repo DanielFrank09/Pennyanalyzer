@@ -1,0 +1,134 @@
+==========================================
+PENNY STOCK ANALYZER - QUICK SETUP GUIDE
+==========================================
+
+WHERE TO PUT YOUR API KEYS
+==========================
+
+1. Create a file called ".env" (copy from .env.example):
+   - Right-click on ".env.example"
+   - Copy and paste it
+   - Rename the copy to ".env"
+
+2. Open the ".env" file with Notepad and add your keys:
+
+   OPENAI_API_KEY=sk-your-actual-key-here
+   TELEGRAM_BOT_TOKEN=your-telegram-bot-token-here
+   TELEGRAM_CHAT_IDS=your-telegram-chat-id-here
+
+   IMPORTANT:
+   - No quotes needed
+   - No spaces around the = sign
+   - Replace the example values with your actual keys
+
+GETTING YOUR API KEYS
+======================
+
+OpenAI Key (for GPT-4o-mini / "GPT-5 Nano"):
+   1. Go to: https://platform.openai.com/api-keys
+   2. Click "Create new secret key"
+   3. Copy the key (starts with sk-...)
+   4. Paste it in .env file
+
+Telegram Bot Token:
+   1. Open Telegram app
+   2. Search for: @BotFather
+   3. Send: /newbot
+   4. Follow instructions
+   5. Copy the token (looks like: 123456789:ABCdefGHI...)
+   6. Paste it in .env file
+
+Telegram Chat ID:
+   1. Search for: @userinfobot
+   2. Send: /start
+   3. Copy your Chat ID (just numbers)
+   4. Paste it in .env file
+
+INSTALLATION
+============
+
+Step 1: Install Python packages
+   pip install -r requirements.txt
+
+Step 2: Edit .env file with your keys (see above)
+
+Step 3: Choose how to run:
+
+OPTION A - TELEGRAM BOT (Interactive Commands)
+   Run: python telegram_bot.py
+
+   Then in Telegram:
+   - Find your bot
+   - Send: /start
+   - Use commands like /scan, /quick, /analyze TSLA
+
+OPTION B - AUTOMATED ALERTS (Scheduled Scans)
+   Run: python telegram_scheduler.py
+
+   - Sends automatic alerts at 9am and 3:30pm
+   - You don't need to do anything, just receive alerts
+
+OPTION C - STANDALONE (No Telegram)
+   Run: python main.py
+
+   - Results show in console
+   - Creates CSV file with results
+
+RECOMMENDED: Run both bot and scheduler together!
+   Terminal 1: python telegram_bot.py
+   Terminal 2: python telegram_scheduler.py
+
+BOT COMMANDS (when using telegram_bot.py)
+=========================================
+
+/start     - Welcome message
+/help      - Show all commands
+/scan      - Full scan (100+ stocks, takes 3-5 min)
+/quick     - Quick scan (top 5 stocks, takes 1-2 min)
+/analyze TSLA  - Analyze specific stock
+/top       - Show last scan results
+/settings  - View configuration
+
+TROUBLESHOOTING
+===============
+
+"OPENAI_API_KEY not set"
+   → Make sure .env file exists
+   → Check that you added your key correctly
+   → No quotes around the key
+
+"TELEGRAM_BOT_TOKEN not set"
+   → Add your bot token to .env file
+   → Get it from @BotFather in Telegram
+
+Bot doesn't respond:
+   → Make sure telegram_bot.py is running
+   → Send /start to your bot first
+   → Check if token is correct
+
+Scans are slow:
+   → Normal! 100 stocks takes 3-5 minutes
+   → Use /quick for faster results
+   → Edit config.py to reduce MAX_STOCKS_TO_ANALYZE
+
+EXAMPLE .env FILE
+=================
+
+OPENAI_API_KEY=sk-abc123def456ghi789jkl
+TELEGRAM_BOT_TOKEN=123456789:ABCdefGHIjklMNOpqrsTUVwxyz
+TELEGRAM_CHAT_IDS=987654321
+
+ALPHA_VANTAGE_API_KEY=
+FINNHUB_API_KEY=
+
+(Leave the optional ones empty if you don't have them)
+
+NEED MORE HELP?
+===============
+
+Read the detailed guides:
+- BOT_SETUP.md - Complete Telegram setup guide
+- README.md - Full documentation
+- QUICKSTART.md - 5-minute quick start
+
+Happy trading! 🚀📈
