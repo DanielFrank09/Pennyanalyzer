@@ -65,15 +65,33 @@ class InvestmentTracker:
 
         return [inv for inv in self.investments[chat_id] if inv['status'] == 'active']
 
-    def close_investment(self, chat_id: str, symbol: str, sell_price: float) -> bool:
-        """Mark investment as closed"""
+    def close_investment(self, chat_id: str, symbol: str, sell_price: float,
+                        investja_mode_active: bool = False) -> tuple[bool, str]:
+        """
+        Mark investment as closed
+        Returns: (success, message)
+        """
         chat_id = str(chat_id)
 
         if chat_id not in self.investments:
-            return False
+            return False, "No investments found"
 
         for inv in self.investments[chat_id]:
             if inv['symbol'] == symbol.upper() and inv['status'] == 'active':
+                # INVESTJA RULE: Check 1-hour holding period
+                if investja_mode_active:
+                    buy_time = datetime.fromisoformat(inv['buy_date'])
+                    time_held = datetime.now() - buy_time
+                    hours_held = time_held.total_seconds() / 3600
+
+                    if hours_held < 1.0:
+                        minutes_held = time_held.total_seconds() / 60
+                        minutes_remaining = 60 - minutes_held
+                        return False, f"⚠️ INVESTJA RULE: Must hold for 1 hour\n\n" \
+                                     f"Time held: {minutes_held:.0f} minutes\n" \
+                                     f"Time remaining: {minutes_remaining:.0f} minutes\n\n" \
+                                     f"You can sell at: {(buy_time.replace(hour=buy_time.hour+1)).strftime('%I:%M %p')}"
+
                 inv['status'] = 'closed'
                 inv['sell_price'] = sell_price
                 inv['sell_date'] = datetime.now().isoformat()
@@ -85,9 +103,9 @@ class InvestmentTracker:
                 inv['profit_pct'] = ((sell_price - inv['buy_price']) / inv['buy_price']) * 100
 
                 self._save_investments()
-                return True
+                return True, "Position closed successfully"
 
-        return False
+        return False, f"No active investment found for {symbol}"
 
     def check_sell_signals(self, symbol: str, current_price: float,
                           analysis: Dict) -> Dict:

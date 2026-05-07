@@ -52,7 +52,7 @@ class DataFetcher:
             return None
 
     def get_stock_info(self, symbol: str) -> Optional[Dict]:
-        """Get detailed stock information with 52-week high/low"""
+        """Get detailed stock information with extended fundamental metrics"""
         try:
             ticker = yf.Ticker(symbol)
             info = ticker.info
@@ -70,18 +70,66 @@ class DataFetcher:
             else:
                 distance_from_high = None
 
+            # Calculate distance from 52-week low (for upside potential)
+            if fifty_two_week_low and current_price:
+                distance_from_low = ((current_price - fifty_two_week_low) / fifty_two_week_low) * 100
+            else:
+                distance_from_low = None
+
+            # Extended fundamental data
             return {
                 'symbol': symbol,
                 'name': info.get('longName', symbol),
                 'price': current_price,
                 'volume': info.get('volume', 0),
+                'avg_volume': info.get('averageVolume', 0),
                 'market_cap': info.get('marketCap', 0),
-                'pe_ratio': info.get('trailingPE', None),
                 'sector': info.get('sector', 'Unknown'),
                 'industry': info.get('industry', 'Unknown'),
+
+                # Price ranges
                 'fifty_two_week_high': fifty_two_week_high,
                 'fifty_two_week_low': fifty_two_week_low,
-                'distance_from_high': distance_from_high,  # % below 52W high
+                'distance_from_high': distance_from_high,
+                'distance_from_low': distance_from_low,
+
+                # Valuation metrics
+                'pe_ratio': info.get('trailingPE', None),
+                'forward_pe': info.get('forwardPE', None),
+                'peg_ratio': info.get('pegRatio', None),
+                'price_to_sales': info.get('priceToSalesTrailing12Months', None),
+                'price_to_book': info.get('priceToBook', None),
+                'enterprise_to_ebitda': info.get('enterpriseToEbitda', None),
+
+                # Profitability metrics
+                'profit_margins': info.get('profitMargins', None),
+                'operating_margins': info.get('operatingMargins', None),
+                'gross_margins': info.get('grossMargins', None),
+                'return_on_equity': info.get('returnOnEquity', None),
+                'return_on_assets': info.get('returnOnAssets', None),
+
+                # Financial health
+                'debt_to_equity': info.get('debtToEquity', None),
+                'current_ratio': info.get('currentRatio', None),
+                'quick_ratio': info.get('quickRatio', None),
+                'free_cash_flow': info.get('freeCashflow', None),
+                'operating_cash_flow': info.get('operatingCashflow', None),
+                'total_cash': info.get('totalCash', None),
+                'total_debt': info.get('totalDebt', None),
+
+                # Growth metrics
+                'revenue_growth': info.get('revenueGrowth', None),
+                'earnings_growth': info.get('earningsGrowth', None),
+                'earnings_quarterly_growth': info.get('earningsQuarterlyGrowth', None),
+
+                # Dividend info
+                'dividend_yield': info.get('dividendYield', None),
+                'payout_ratio': info.get('payoutRatio', None),
+
+                # Analyst recommendations
+                'target_mean_price': info.get('targetMeanPrice', None),
+                'recommendation_mean': info.get('recommendationMean', None),  # 1=Strong Buy, 5=Strong Sell
+                'number_of_analyst_opinions': info.get('numberOfAnalystOpinions', None),
             }
         except Exception as e:
             print(f"Error fetching info for {symbol}: {e}")

@@ -55,6 +55,8 @@ class TelegramStockBot:
         self.currency = CurrencyConverter()
         self.investja = InvestjaMode()
         self.last_best_pick = None  # Store last /bestpick for /why command
+        self.use_gpt = False  # Default to FREE mode (no GPT)
+        self.gpt_model = config.GPT_MODEL  # Track current model
 
     async def start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /start command"""
@@ -78,6 +80,8 @@ _(Copy this to your .env file)_
 /scan - Run full market scan
 /quick - Quick scan (top 5 stocks)
 /analyze <SYMBOL> - Analyze specific stock
+/mode - Toggle GPT mode (free/paid)
+/status - Show current mode & settings
 /top - Show last scan results
 /help - Show this message
 
@@ -90,6 +94,10 @@ Let's find some profitable stocks! 🚀📈
         help_text = """
 *Available Commands:*
 
+*Mode Control:*
+/mode - Toggle GPT mode (FREE vs PAID)
+/status - Show current mode & settings
+
 *Automated Alerts:*
 /alerts - View alert schedule
 /alertnow - Get picks immediately
@@ -97,7 +105,7 @@ Let's find some profitable stocks! 🚀📈
 /scanstatus - View scanner & watchlist status
 /optimizewatchlist - Refresh stock list (auto-removes bad stocks)
 
-*Analysis (with news sentiment):*
+*Analysis (with fundamentals + news):*
 /bestpick - Get the #1 stock to buy now
 /why - Detailed explanation of the best pick
 /quick - Quick scan (top 5 stocks)
@@ -154,13 +162,18 @@ No commands needed - fully automated!
 3. Bot auto-alerts you when to sell!
 4. `/sold SNDL 0.55` - Close position
 
-*NEW Features:*
+*NEW Features (v2.0):*
+• ✅ Fundamental analysis (P/E, debt, ROE, margins)
+• ✅ Portfolio diversification tracker
+• ✅ Value + Growth scoring
 • ✅ News sentiment analysis
 • ✅ Insider trading detection
 • ✅ Dynamic stock discovery
 • ✅ Auto-removes bad performers
 • ✅ Earnings date warnings
 • ✅ Self-optimizing watchlist
+• ✅ 35+ financial metrics
+• ✅ FREE mode (no GPT costs)
 
 *Existing Features:*
 • Fully automated alerts
@@ -169,14 +182,155 @@ No commands needed - fully automated!
 • Real-time Yahoo Finance data
 • Smart sell signals
 
-📊 Happy trading! Cost: $0/month 🎉
+📊 Happy trading! Cost: $0/month (FREE mode) 🎉
 """
         await update.message.reply_text(help_text, parse_mode=ParseMode.MARKDOWN)
 
+    async def mode_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /mode command - toggle between FREE and GPT modes"""
+        self.use_gpt = not self.use_gpt
+
+        if self.use_gpt:
+            mode_name = "GPT MODE (PAID)"
+            cost_info = f"Cost: ~$0.0063 per stock (~$0.63 per 100 stocks)"
+            features = """
+*Features:*
+✅ All fundamental analysis
+✅ All technical analysis
+✅ All price predictions
+✅ GPT-4o AI reasoning
+✅ Detailed risk narratives
+✅ Nuanced explanations
+
+*Trade-offs:*
+⚡ API costs apply
+⏱️ Slower (API calls)
+💰 ~$0.63 per 100 stocks
+"""
+        else:
+            mode_name = "FREE MODE"
+            cost_info = "Cost: $0 (completely free!)"
+            features = """
+*Features:*
+✅ Complete fundamental analysis (NEW!)
+✅ All technical analysis
+✅ All price predictions
+✅ Portfolio diversification
+✅ Value + Growth grades
+✅ Rule-based recommendations
+
+*Trade-offs:*
+❌ Generic AI reasoning
+⚡ Much faster
+💰 Completely FREE
+🚀 Unlimited scans
+"""
+
+        message = f"""
+*MODE CHANGED: {mode_name}*
+
+{cost_info}
+
+{features}
+
+Current Model: {self.gpt_model}
+
+Use /status to see full settings.
+Use /mode again to switch modes.
+"""
+
+        await update.message.reply_text(message, parse_mode=ParseMode.MARKDOWN)
+
+    async def status_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
+        """Handle /status command - show current analysis mode and settings"""
+        mode_name = "GPT MODE (PAID)" if self.use_gpt else "FREE MODE"
+        mode_emoji = "💰" if self.use_gpt else "🆓"
+
+        # Calculate estimated costs
+        if self.use_gpt:
+            cost_per_stock = 0.0063
+            cost_10 = cost_per_stock * 10
+            cost_50 = cost_per_stock * 50
+            cost_100 = cost_per_stock * 100
+            cost_info = f"""
+*Estimated Costs (GPT Mode):*
+• 10 stocks: ${cost_10:.2f}
+• 50 stocks: ${cost_50:.2f}
+• 100 stocks: ${cost_100:.2f}
+"""
+        else:
+            cost_info = """
+*Cost:* $0 (Completely FREE!)
+"""
+
+        # Get fundamental analysis info
+        fund_features = """
+*Fundamental Analysis (NEW in v2.0):*
+✅ Valuation: P/E, P/S, P/B, PEG ratios
+✅ Profitability: Margins, ROE, ROA
+✅ Financial Health: Debt, cash flow, ratios
+✅ Growth: Revenue & earnings growth
+✅ 35+ financial metrics per stock
+✅ Fundamental score (0-100)
+✅ Value & Growth letter grades (A-F)
+"""
+
+        portfolio_features = """
+*Portfolio Analysis (NEW in v2.0):*
+✅ Sector diversification tracking
+✅ Concentration risk detection
+✅ Rebalancing recommendations
+✅ S&P 500 benchmark comparison
+"""
+
+        scoring_info = """
+*Composite Scoring (Enhanced):*
+• GPT Analysis: 25%
+• Technical Signals: 20%
+• Price Predictions: 20%
+• Fundamental Analysis: 20% ⬅️ NEW
+• Volume/Momentum: 10%
+• Risk Adjustment: 5%
+
+*Intelligent Bonuses/Penalties:*
+• Value + Growth combo: +15%
+• Fund + Tech alignment: +10%
+• High debt (D/E > 2): -15%
+• Near 52W high: -15% to -30%
+"""
+
+        message = f"""
+{mode_emoji} *CURRENT MODE: {mode_name}*
+
+{cost_info}
+*AI Model:* {self.gpt_model}
+*Analysis Speed:* {"Slower (API)" if self.use_gpt else "Fast (no API)"}
+*Max Stocks per Scan:* {config.MAX_STOCKS_TO_ANALYZE}
+
+━━━━━━━━━━━━━━━━━━━━━━━
+
+{fund_features}
+━━━━━━━━━━━━━━━━━━━━━━━
+
+{portfolio_features}
+━━━━━━━━━━━━━━━━━━━━━━━
+
+{scoring_info}
+━━━━━━━━━━━━━━━━━━━━━━━
+
+*What You Get in FREE Mode:*
+Everything above works in FREE mode! The only difference is GPT reasoning quality.
+
+Use /mode to switch modes.
+"""
+
+        await update.message.reply_text(message, parse_mode=ParseMode.MARKDOWN)
+
     async def scan_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /scan command - full market scan WITHOUT GPT"""
+        """Handle /scan command - full market scan"""
+        mode_text = "GPT MODE" if self.use_gpt else "FREE MODE (Recommended)"
         await update.message.reply_text(
-            "🔍 Starting market scan (FAST MODE)...\nUsing technical analysis + TimesFM predictions."
+            f"🔍 Starting market scan ({mode_text})...\nUsing fundamentals + technical + predictions."
         )
 
         try:
@@ -184,11 +338,11 @@ No commands needed - fully automated!
             if self.analyzer is None:
                 self.analyzer = PennyStockAnalyzer()
 
-            # Run scan WITHOUT GPT to avoid rate limits
-            ranked_stocks = await asyncio.to_thread(
+            # Run scan with current mode setting
+            ranked_stocks, diversification = await asyncio.to_thread(
                 self.analyzer.run_full_scan,
                 include_high_growth=True,
-                use_gpt=False,  # DISABLE GPT
+                use_gpt=self.use_gpt,  # Use current mode
                 limit=20  # Analyze 20 stocks max
             )
 
@@ -198,10 +352,14 @@ No commands needed - fully automated!
 
             # Store results in context
             context.user_data['last_scan'] = ranked_stocks
+            context.user_data['diversification'] = diversification
             context.user_data['scan_time'] = datetime.now()
 
-            # Send results
+            # Send results with diversification info
             await self.send_scan_results(update, ranked_stocks, top_n=10)
+
+            # Send diversification analysis
+            await self.send_diversification_summary(update, diversification)
 
         except Exception as e:
             logger.error(f"Scan error: {e}")
@@ -220,18 +378,19 @@ No commands needed - fully automated!
                 await update.message.reply_text(f"Error during scan: {error_msg}")
 
     async def quick_scan_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
-        """Handle /quick command - quick scan WITHOUT GPT (fast mode)"""
-        await update.message.reply_text("⚡ Running quick scan (FAST MODE - no GPT)...")
+        """Handle /quick command - quick scan"""
+        mode_text = "GPT MODE" if self.use_gpt else "FREE MODE"
+        await update.message.reply_text(f"⚡ Running quick scan ({mode_text})...")
 
         try:
             if self.analyzer is None:
                 self.analyzer = PennyStockAnalyzer()
 
-            # Run limited scan WITHOUT GPT to avoid rate limits
-            ranked_stocks = await asyncio.to_thread(
+            # Run limited scan with current mode
+            ranked_stocks, diversification = await asyncio.to_thread(
                 self.analyzer.run_full_scan,
                 include_high_growth=True,
-                use_gpt=False,  # DISABLE GPT to avoid rate limits
+                use_gpt=self.use_gpt,  # Use current mode
                 limit=10  # Only analyze 10 stocks
             )
 
@@ -269,11 +428,11 @@ No commands needed - fully automated!
             if self.analyzer is None:
                 self.analyzer = PennyStockAnalyzer()
 
-            # Analyze stock WITHOUT GPT to avoid rate limits
+            # Analyze stock with current mode
             result = await asyncio.to_thread(
                 self.analyzer.analyze_stock,
                 symbol,
-                use_gpt=False
+                use_gpt=self.use_gpt
             )
 
             if not result:
@@ -325,13 +484,14 @@ No commands needed - fully automated!
         await self.send_scan_results(update, last_scan, top_n=10)
 
     async def send_scan_results(self, update: Update, ranked_stocks: list, top_n: int = 10):
-        """Send formatted scan results with position sizing"""
+        """Send formatted scan results with fundamentals and position sizing"""
         message = "🏆 *TOP STOCK RECOMMENDATIONS*\n\n"
 
         for i, stock in enumerate(ranked_stocks[:top_n], 1):
             info = stock.get('info', {})
             gpt = stock.get('gpt_analysis', {})
             pred = stock.get('predictions', {})
+            fundamentals = stock.get('fundamentals', {})
 
             symbol = stock.get('symbol', 'N/A')
             price = info.get('price', 0)
@@ -340,6 +500,13 @@ No commands needed - fully automated!
             return_7d = pred.get('expected_return_7d', 0) * 100
             profit_potential = gpt.get('profit_potential', 'N/A').upper()
             risk_score = gpt.get('risk_score', 50)
+
+            # Get fundamental data
+            fund_score = fundamentals.get('fundamental_score', 0)
+            value_grade = fundamentals.get('value_grade', 'N/A')
+            growth_grade = fundamentals.get('growth_grade', 'N/A')
+            pe_ratio = info.get('pe_ratio')
+            pe_str = f" P/E:{pe_ratio:.1f}" if pe_ratio and pe_ratio > 0 else ""
 
             # Convert price
             price_display = self.currency.format_price(price, include_symbol=True)
@@ -369,23 +536,67 @@ No commands needed - fully automated!
                 'STRONG_SELL': '🔴'
             }.get(recommendation, '❓')
 
-            message += f"*{i}. {symbol}* - {price_display}\n"
+            message += f"*{i}. {symbol}* - {price_display}{pe_str}\n"
             message += f"   Score: {score:.1f}/100{shares_display}\n"
+            message += f"   Fund: {fund_score:.0f} | Value:{value_grade} Growth:{growth_grade}\n"
             message += f"   {rec_emoji} {recommendation}\n"
             message += f"   7D: {return_7d:+.1f}% | Potential: {profit_potential}\n\n"
 
-        message += f"\n_Analyzed {len(ranked_stocks)} stocks_"
+        message += f"\n_Analyzed {len(ranked_stocks)} stocks with fundamentals_"
         message += f"\n\nUse `/bestpick` for detailed investment info"
 
         await update.message.reply_text(message, parse_mode=ParseMode.MARKDOWN)
 
+    async def send_diversification_summary(self, update: Update, diversification: dict):
+        """Send portfolio diversification summary"""
+        if not diversification or diversification.get('total_stocks', 0) == 0:
+            return
+
+        score = diversification['diversification_score']
+        sector_dist = diversification['sector_distribution']
+        risks = diversification['concentration_risks']
+        recommendations = diversification['recommendations']
+
+        # Grade based on score
+        if score >= 80:
+            grade = "EXCELLENT ✅"
+        elif score >= 60:
+            grade = "GOOD 👍"
+        elif score >= 40:
+            grade = "FAIR ⚠️"
+        else:
+            grade = "POOR ❌"
+
+        message = f"""
+📊 *PORTFOLIO DIVERSIFICATION*
+
+*Score:* {score:.1f}/100 - {grade}
+
+*Sector Distribution:*
+"""
+
+        # Show top 5 sectors
+        for sector, data in list(sector_dist.items())[:5]:
+            bar = "█" * int(data['percentage'] / 10)  # Visual bar
+            message += f"• {sector[:20]}: {data['percentage']:.0f}% {bar}\n"
+
+        message += f"\n*Key Risks:*\n"
+        for risk in risks[:3]:  # Top 3 risks
+            message += f"• {risk}\n"
+
+        message += f"\n*Top Recommendation:*\n• {recommendations[0]}\n"
+        message += f"\n_Diversification helps reduce portfolio risk_"
+
+        await update.message.reply_text(message, parse_mode=ParseMode.MARKDOWN)
+
     async def send_stock_details(self, update: Update, result: dict):
-        """Send detailed stock analysis with position sizing AND NEWS"""
+        """Send detailed stock analysis with fundamentals, position sizing AND NEWS"""
         info = result.get('info', {})
         gpt = result.get('gpt_analysis', {})
         pred = result.get('predictions', {})
         signals = result.get('technical_signals', {})
-        news = result.get('news_analysis', {})  # NEW
+        fundamentals = result.get('fundamentals', {})
+        news = result.get('news_analysis', {})
 
         symbol = result.get('symbol', 'N/A')
         name = info.get('name', 'N/A')
@@ -402,6 +613,13 @@ No commands needed - fully automated!
         risk_score = gpt.get('risk_score', 0)
 
         overall_signal = signals.get('overall_signal', 0)
+
+        # Fundamental metrics
+        fund_score = fundamentals.get('fundamental_score', 0)
+        value_grade = fundamentals.get('value_grade', 'N/A')
+        growth_grade = fundamentals.get('growth_grade', 'N/A')
+        val_metrics = fundamentals.get('valuation_metrics', {})
+        health_metrics = fundamentals.get('financial_health', {})
 
         # Convert price
         price_display = self.currency.format_dual_currency(price)
@@ -469,14 +687,27 @@ No commands needed - fully automated!
                 days = earnings_warning.get('days_until_earnings', 0)
                 news_section += f"\n⚠️ *Earnings in {days} days - expect volatility*\n"
 
+        # Build fundamentals section
+        fundamentals_section = f"""
+📊 *FUNDAMENTALS:* {fund_score:.0f}/100
+• Value Grade: {value_grade} | Growth Grade: {growth_grade}"""
+
+        if val_metrics.get('pe_ratio'):
+            fundamentals_section += f"\n• P/E Ratio: {val_metrics['pe_ratio']:.2f}"
+        if val_metrics.get('ps_ratio'):
+            fundamentals_section += f"\n• P/S Ratio: {val_metrics['ps_ratio']:.2f}"
+        if health_metrics.get('debt_to_equity') is not None:
+            fundamentals_section += f"\n• Debt/Equity: {health_metrics['debt_to_equity']:.2f}"
+
         message = f"""
 📊 *{symbol} - {name}*
 
 💰 *Current Price:* {price_display}
 📊 *Volume:* {volume:,}
 
-🎯 *Analysis Score:* {score:.1f}/100
+🎯 *Overall Score:* {score:.1f}/100
 {rec_emoji} *Recommendation:* {recommendation}
+{fundamentals_section}
 
 📈 *Predictions:*
 • 7-Day Return: {return_7d:+.1f}%
@@ -505,17 +736,18 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
 
     async def best_pick_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle /bestpick command - get the #1 stock right now WITH NEWS"""
-        await update.message.reply_text("🔍 Finding the best stock with news analysis...")
+        mode_text = "GPT MODE" if self.use_gpt else "FREE MODE"
+        await update.message.reply_text(f"🔍 Finding the best stock ({mode_text})...")
 
         try:
             if self.analyzer is None:
                 self.analyzer = PennyStockAnalyzer()
 
             # Quick scan to find best stock
-            ranked_stocks = await asyncio.to_thread(
+            ranked_stocks, diversification = await asyncio.to_thread(
                 self.analyzer.run_full_scan,
                 include_high_growth=True,
-                use_gpt=False,
+                use_gpt=self.use_gpt,
                 limit=15
             )
 
@@ -529,6 +761,7 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
             pred = best_stock.get('predictions', {})
             gpt = best_stock.get('gpt_analysis', {})
             signals = best_stock.get('technical_signals', {})
+            fundamentals = best_stock.get('fundamentals', {})
 
             symbol = best_stock.get('symbol', 'N/A')
             price = info.get('price', 0)
@@ -538,6 +771,11 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
             recommendation = gpt.get('recommendation', 'N/A').upper()
             reasoning = gpt.get('reasoning', 'N/A')
             risk_score = gpt.get('risk_score', 50)
+
+            # Fundamental data
+            fund_score = fundamentals.get('fundamental_score', 0)
+            value_grade = fundamentals.get('value_grade', 'N/A')
+            growth_grade = fundamentals.get('growth_grade', 'N/A')
 
             # NEW: Get news sentiment for best pick
             news_section = ""
@@ -591,8 +829,11 @@ _To invest: /invested {symbol} {price:.2f} {position_info['recommended_shares']}
 
 *{symbol}* - {price_display}
 
-*Score:* {score:.1f}/100
+*Overall Score:* {score:.1f}/100
 *Recommendation:* {recommendation}
+
+📊 *Fundamentals:* {fund_score:.0f}/100
+• Value: {value_grade} | Growth: {growth_grade}
 {news_section}
 *Predicted Returns:*
 • 7 Days: {return_7d:+.1f}%
@@ -838,6 +1079,17 @@ _This stock scored highest among all analyzed stocks right now._
 
             chat_id = update.effective_chat.id
 
+            # INVESTJA RULE: Check price is $2 or above
+            if self.investja.is_enabled() and buy_price < 2.00:
+                await update.message.reply_text(
+                    f"❌ *INVESTJA RULE VIOLATION*\n\n"
+                    f"Cannot buy {symbol} at ${buy_price:.2f}\n\n"
+                    f"⚠️ Investja competition requires stocks to be $2.00 or higher.\n\n"
+                    f"Find stocks above $2 with /bestpick",
+                    parse_mode=ParseMode.MARKDOWN
+                )
+                return
+
             # Add investment
             investment = self.tracker.add_investment(
                 chat_id=chat_id,
@@ -846,6 +1098,11 @@ _This stock scored highest among all analyzed stocks right now._
                 shares=shares
             )
 
+            # Show investja warning if applicable
+            investja_warning = ""
+            if self.investja.is_enabled():
+                investja_warning = "\n⚠️ *INVESTJA RULE:* You must hold for 1 hour before selling\n"
+
             message = f"""
 *INVESTMENT TRACKED*
 
@@ -853,7 +1110,7 @@ _This stock scored highest among all analyzed stocks right now._
 *Buy Price:* ${buy_price:.2f}
 *Shares:* {shares}
 *Total Cost:* ${buy_price * shares:.2f}
-
+{investja_warning}
 I'll monitor this stock and alert you when:
 • TimesFM predicts a price drop
 • Technical signals turn negative
@@ -1006,8 +1263,13 @@ P&L: {profit_sign}{profit_loss_display} ({profit_pct:+.1f}%)
             sell_price = float(context.args[1])
             chat_id = update.effective_chat.id
 
-            # Close investment
-            success = self.tracker.close_investment(chat_id, symbol, sell_price)
+            # Close investment (with Investja 1-hour check)
+            success, message_text = self.tracker.close_investment(
+                chat_id,
+                symbol,
+                sell_price,
+                investja_mode_active=self.investja.is_enabled()
+            )
 
             if success:
                 # Get the closed investment details
@@ -1034,7 +1296,8 @@ Use /bestpick to find your next opportunity!
 
                 await update.message.reply_text(message, parse_mode=ParseMode.MARKDOWN)
             else:
-                await update.message.reply_text(f"No active investment found for {symbol}")
+                # Failed - show error message (might be 1-hour rule violation)
+                await update.message.reply_text(message_text, parse_mode=ParseMode.MARKDOWN)
 
         except ValueError:
             await update.message.reply_text("Invalid sell price. Use numbers only.")
@@ -1459,15 +1722,18 @@ Real-time alerts: {"ACTIVE" if status['open'] else "PAUSED"}
         """Handle /settings command"""
         alert_status = "ON" if self.auto_alerts and self.auto_alerts.is_running else "OFF"
         scanner_status = "ON" if self.realtime_scanner and self.realtime_scanner.is_running else "OFF"
+        mode_text = "GPT MODE (PAID)" if self.use_gpt else "FREE MODE"
 
         # Get dynamic watchlist info
         watchlist_size = len(self.realtime_scanner.watchlist) if self.realtime_scanner else 0
         smart_mode = "ENABLED (Top 10)" if (self.realtime_scanner and self.realtime_scanner.smart_mode) else "DISABLED (Full scan)"
 
         settings_text = f"""
-⚙️ *Current Settings*
+⚙️ *Current Settings* (v2.0 Enhanced)
 
 *System Status:*
+• Analysis Mode: {mode_text}
+• AI Model: {self.gpt_model}
 • Automated Alerts: {alert_status}
 • Real-Time Scanner: {scanner_status}
 • Dynamic Watchlist: {watchlist_size} stocks
@@ -1484,12 +1750,29 @@ Real-time alerts: {"ACTIVE" if status['open'] else "PAUSED"}
 • News Analysis: Enabled ✅
 • Insider Detection: Enabled ✅
 
+*NEW v2.0 Features:*
+• Fundamental Analysis: Enabled ✅
+• 35+ Financial Metrics: Enabled ✅
+• Portfolio Diversification: Enabled ✅
+• Value + Growth Grading: Enabled ✅
+• Enhanced Risk Management: Enabled ✅
+
 *Analysis Parameters:*
 • Max Penny Stock Price: ${config.PENNY_STOCK_MAX_PRICE}
 • Min Volume: {config.MIN_VOLUME:,}
-• Mode: FAST MODE (no GPT)
+• Ideal P/E Ratio: {config.IDEAL_PE_RATIO}
+• Max Debt/Equity: {config.MAX_DEBT_TO_EQUITY}
+• Min ROE: {config.MIN_ROE * 100:.0f}%
 • TimesFM Predictions: Enabled ✅
 • Technical Indicators: 15+ enabled ✅
+
+*Scoring Weights:*
+• GPT Analysis: 25%
+• Technical Signals: 20%
+• Price Predictions: 20%
+• Fundamental Analysis: 20% (NEW!)
+• Volume/Momentum: 10%
+• Risk Adjustment: 5%
 
 *Dynamic Management:*
 • Min Score Threshold: 40/100
@@ -1498,13 +1781,15 @@ Real-time alerts: {"ACTIVE" if status['open'] else "PAUSED"}
 • Min Watchlist Size: 50 stocks
 
 *Commands:*
+/mode - Toggle FREE/GPT mode
+/status - View detailed mode info
 /alerts - Full system info
 /alertnow - Get picks now
 /scanstatus - View watchlist stats
 /optimizewatchlist - Trigger optimization
 /smartmode - Toggle scan mode
 
-*Cost:* $0/month (all free APIs) 🎉
+*Cost:* {("~$0.63 per 100 stocks" if self.use_gpt else "$0/month (FREE!)")} 🎉
 
 To modify core settings, edit `config.py`
 To adjust dynamic thresholds, edit `dynamic_stock_manager.py`
@@ -1532,6 +1817,10 @@ To adjust dynamic thresholds, edit `dynamic_stock_manager.py`
         # Add handlers
         self.app.add_handler(CommandHandler("start", self.start_command))
         self.app.add_handler(CommandHandler("help", self.help_command))
+
+        # Mode control commands
+        self.app.add_handler(CommandHandler("mode", self.mode_command))
+        self.app.add_handler(CommandHandler("status", self.status_command))
 
         # Analysis commands
         self.app.add_handler(CommandHandler("bestpick", self.best_pick_command))

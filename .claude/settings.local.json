@@ -13,7 +13,9 @@
       "Bash(py get_chat_id.py)",
       "Bash(pip install *)",
       "Bash(py -m pip install pytz)",
-      "Bash(python -c \"import sys; print\\(sys.version\\)\")"
+      "Bash(python -c \"import sys; print\\(sys.version\\)\")",
+      "WebFetch(domain:www.getsmarteraboutmoney.ca)",
+      "WebFetch(domain:dfi.wa.gov)"
     ]
   }
 }

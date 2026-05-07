@@ -12,18 +12,18 @@ class GPTAnalyzer:
         self.client = openai.OpenAI(api_key=config.OPENAI_API_KEY)
 
     def analyze_stock(self, symbol: str, stock_info: Dict, technical_signals: Dict,
-                     prediction_data: Dict) -> Dict:
+                     prediction_data: Dict, fundamentals: Dict = None) -> Dict:
         """
-        Use GPT to analyze stock with all available data
+        Use GPT to analyze stock with all available data including fundamentals
         Returns analysis with risk score, opportunity score, and reasoning
         """
 
         # Prepare context for GPT
-        context = self._prepare_context(symbol, stock_info, technical_signals, prediction_data)
+        context = self._prepare_context(symbol, stock_info, technical_signals, prediction_data, fundamentals)
 
-        prompt = f"""You are an expert stock analyst specializing in penny stocks and high-growth opportunities.
+        prompt = f"""You are an expert stock analyst combining technical analysis, fundamental analysis, and quantitative methods.
 
-Analyze this stock and provide a JSON response with the following structure:
+Analyze this stock comprehensively and provide a JSON response with the following structure:
 {{
     "opportunity_score": <float 0-100>,
     "risk_score": <float 0-100>,
@@ -38,12 +38,30 @@ Analyze this stock and provide a JSON response with the following structure:
 Stock Data:
 {context}
 
-Focus on:
-1. Speed to profit (we want FAST gains)
-2. Technical momentum and breakout patterns
-3. Volume surge indicators
-4. Risk vs reward ratio
-5. Predicted price movement
+Analysis Framework (Prioritize in this order):
+1. FUNDAMENTAL HEALTH: Check P/E ratio, debt-to-equity, profit margins, cash flow
+   - Red flags: High debt (D/E > 2), negative margins, no cash flow
+   - Green flags: Low P/E (<15), positive FCF, strong ROE (>15%)
+
+2. TECHNICAL MOMENTUM: Breakout patterns, volume surges, moving average crossovers
+   - Look for confirmation across multiple indicators (RSI, MACD, MA signals)
+
+3. PREDICTED RETURNS: 7-day and 30-day expected returns from time series model
+   - Weight short-term predictions more heavily for penny stocks
+
+4. RISK ASSESSMENT: Volatility, distance from 52W high, sector risk, penny stock risks
+   - Penny stocks near 52W high = very risky (likely pullback)
+   - High debt + low fundamentals = avoid or high risk rating
+
+5. VALUE vs GROWTH: Balance between undervalued (low P/E, P/S) and growth potential
+   - Best opportunities combine both value AND growth
+
+CRITICAL RULES:
+- Penny stocks are VOLATILE - be conservative with risk scores
+- Strong fundamentals reduce risk significantly
+- Never recommend stocks with D/E > 3 as "strong_buy"
+- Prefer stocks with both technical AND fundamental alignment
+- Distance from 52W high matters: <10% = risky, >30% = safer entry
 
 Respond ONLY with valid JSON, no other text."""
 
@@ -81,17 +99,63 @@ Respond ONLY with valid JSON, no other text."""
                 return self._fallback_analysis(technical_signals, prediction_data)
 
     def _prepare_context(self, symbol: str, stock_info: Dict,
-                        technical_signals: Dict, prediction_data: Dict) -> str:
-        """Prepare context string for GPT"""
+                        technical_signals: Dict, prediction_data: Dict, fundamentals: Dict = None) -> str:
+        """Prepare comprehensive context string for GPT including fundamentals"""
 
+        # Basic info
         context = f"""
 Symbol: {symbol}
 Name: {stock_info.get('name', 'N/A')}
 Current Price: ${stock_info.get('price', 0):.2f}
-Volume: {stock_info.get('volume', 0):,}
+Volume: {stock_info.get('volume', 0):,} (Avg: {stock_info.get('avg_volume', 0):,})
 Market Cap: ${stock_info.get('market_cap', 0):,}
 Sector: {stock_info.get('sector', 'Unknown')}
+Industry: {stock_info.get('industry', 'Unknown')}
 
+Price Position:
+- 52-Week High: ${stock_info.get('fifty_two_week_high', 0):.2f}
+- 52-Week Low: ${stock_info.get('fifty_two_week_low', 0):.2f}
+- Distance from 52W High: {stock_info.get('distance_from_high', 0):.1f}%
+- Distance from 52W Low: {stock_info.get('distance_from_low', 0):.1f}%
+"""
+
+        # Add fundamental analysis if available
+        if fundamentals:
+            val = fundamentals.get('valuation_metrics', {})
+            prof = fundamentals.get('profitability_metrics', {})
+            health = fundamentals.get('financial_health', {})
+            growth = fundamentals.get('growth_metrics', {})
+
+            context += f"""
+Fundamental Analysis:
+Valuation Metrics:
+- P/E Ratio: {val.get('pe_ratio', 'N/A') if val.get('pe_ratio') else 'N/A'}
+- P/S Ratio: {val.get('ps_ratio', 'N/A') if val.get('ps_ratio') else 'N/A'}
+- P/B Ratio: {val.get('pb_ratio', 'N/A') if val.get('pb_ratio') else 'N/A'}
+- PEG Ratio: {val.get('peg_ratio', 'N/A') if val.get('peg_ratio') else 'N/A'}
+- Value Grade: {fundamentals.get('value_grade', 'N/A')}
+
+Profitability:
+- Profit Margin: {prof.get('profit_margin', 'N/A') if prof.get('profit_margin') else 'N/A'}
+- Operating Margin: {prof.get('operating_margin', 'N/A') if prof.get('operating_margin') else 'N/A'}
+- ROE: {prof.get('roe', 'N/A') if prof.get('roe') else 'N/A'}
+- ROA: {prof.get('roa', 'N/A') if prof.get('roa') else 'N/A'}
+
+Financial Health:
+- Debt-to-Equity: {health.get('debt_to_equity', 'N/A') if health.get('debt_to_equity') is not None else 'N/A'}
+- Current Ratio: {health.get('current_ratio', 'N/A') if health.get('current_ratio') else 'N/A'}
+- Free Cash Flow: ${health.get('free_cash_flow', 0):,} if health.get('free_cash_flow') else 'N/A'
+
+Growth:
+- Revenue Growth: {growth.get('revenue_growth', 'N/A') if growth.get('revenue_growth') else 'N/A'}
+- Earnings Growth: {growth.get('earnings_growth', 'N/A') if growth.get('earnings_growth') else 'N/A'}
+- Growth Grade: {fundamentals.get('growth_grade', 'N/A')}
+
+Overall Fundamental Score: {fundamentals.get('fundamental_score', 50):.0f}/100
+"""
+
+        # Technical signals
+        context += f"""
 Technical Signals:
 - Overall Signal: {technical_signals.get('overall_signal', 0):.2f}
 - RSI Signal: {technical_signals.get('rsi_signal', 0):.2f}
@@ -100,11 +164,12 @@ Technical Signals:
 - Volume Signal: {technical_signals.get('volume_signal', 0):.2f}
 - Momentum Signal: {technical_signals.get('momentum_signal', 0):.2f}
 
-Price Predictions:
+Price Predictions (TimesFM Model):
 - 7-Day Expected Return: {prediction_data.get('expected_return_7d', 0)*100:.2f}%
 - 30-Day Expected Return: {prediction_data.get('expected_return_30d', 0)*100:.2f}%
 - Max Predicted Gain: {prediction_data.get('max_predicted_gain', 0)*100:.2f}%
-- Trend: {prediction_data.get('prediction_trend', 'neutral')}
+- Prediction Trend: {prediction_data.get('prediction_trend', 'neutral')}
+- Model Confidence: {prediction_data.get('confidence', 0):.2f}
 """
         return context
 

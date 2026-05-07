@@ -183,6 +183,7 @@ class InvestjaMode:
         Evaluate if stock is suitable for 31-day competition
         Filters out:
         - All-time high stocks (likely to drop)
+        - Stocks under $2 (Investja rule)
         - Overvalued stocks
         - Low momentum stocks
         """
@@ -214,6 +215,19 @@ class InvestjaMode:
             distance_from_high = 50
 
         # UNSUITABLE CONDITIONS:
+
+        # 0. INVESTJA RULE: Stock must be $2 or above
+        if price < 2.00:
+            reasons_unsuitable.append(f"Price ${price:.2f} below $2 minimum (Investja rule)")
+            competition_score -= 100  # Auto-disqualify
+            return {
+                'suitable': False,
+                'competition_score': -100,
+                'reasons_suitable': [],
+                'reasons_unsuitable': reasons_unsuitable,
+                'distance_from_52w_high': distance_from_high,
+                'recommendation': 'AVOID - Under $2'
+            }
 
         # 1. At or near all-time high (within 5%)
         if distance_from_high < 5:
@@ -301,12 +315,17 @@ Trading Hours:
 Strategy: 31-Day Competition
 Capital: ${self.settings['competition_start_capital']:,} CAD
 
+*INVESTJA RULES:*
+🚨 Stocks MUST be $2.00 or higher
+⏰ Must hold for 1 HOUR before selling
+
 *Competition Filters:*
 • Avoids 52-week highs
 • Targets 15%+ monthly gains
 • Requires strong momentum
 • High volume stocks only
 • Value entry points preferred
+• Only stocks $2+ recommended
 
 Alerts: {"PAUSED outside hours" if self.settings['pause_alerts_outside_hours'] else "24/7"}
 """

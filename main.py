@@ -20,17 +20,21 @@ from technical_analyzer import TechnicalAnalyzer
 from timesfm_predictor import TimesFMPredictor
 from gpt_analyzer import GPTAnalyzer
 from stock_scorer import StockScorer
+from fundamental_analyzer import FundamentalAnalyzer
+from portfolio_analyzer import PortfolioAnalyzer
 
 class PennyStockAnalyzer:
     """Main analyzer class"""
 
     def __init__(self):
-        print("Initializing Penny Stock Analyzer...")
+        print("Initializing Penny Stock Analyzer with Enhanced Fundamental Analysis...")
         self.data_fetcher = DataFetcher()
         self.technical_analyzer = TechnicalAnalyzer()
         self.timesfm_predictor = TimesFMPredictor()
         self.gpt_analyzer = GPTAnalyzer()
         self.stock_scorer = StockScorer()
+        self.fundamental_analyzer = FundamentalAnalyzer()
+        self.portfolio_analyzer = PortfolioAnalyzer()
         print("Initialization complete!\n")
 
     def analyze_stock(self, symbol: str, use_gpt: bool = True) -> Dict:
@@ -59,10 +63,13 @@ class PennyStockAnalyzer:
         prediction_data = self.timesfm_predictor.calculate_expected_return(df, predictions)
         prediction_data['confidence'] = confidence
 
-        # GPT analysis (optional)
+        # Fundamental analysis
+        fundamentals = self.fundamental_analyzer.analyze_fundamentals(symbol, info)
+
+        # GPT analysis (optional) with fundamentals
         if use_gpt:
             gpt_analysis = self.gpt_analyzer.analyze_stock(
-                symbol, info, technical_signals, prediction_data
+                symbol, info, technical_signals, prediction_data, fundamentals
             )
         else:
             # Use fallback analysis without GPT
@@ -78,6 +85,7 @@ class PennyStockAnalyzer:
             'df': df,
             'technical_signals': technical_signals,
             'predictions': prediction_data,
+            'fundamentals': fundamentals,
             'gpt_analysis': gpt_analysis
         }
 
@@ -124,36 +132,70 @@ class PennyStockAnalyzer:
         ranked_stocks = self.stock_scorer.rank_stocks(analyzed_stocks)
         print("OK Ranking complete\n")
 
-        return ranked_stocks
+        # Portfolio diversification analysis
+        print("Analyzing portfolio diversification...")
+        diversification_analysis = self.portfolio_analyzer.analyze_diversification(ranked_stocks)
+        print("OK Diversification analysis complete\n")
 
-    def display_results(self, ranked_stocks: List[Dict], top_n: int = None):
-        """Display analysis results"""
+        return ranked_stocks, diversification_analysis
+
+    def display_results(self, ranked_stocks: List[Dict], diversification_analysis: Dict, top_n: int = None):
+        """Display comprehensive analysis results with fundamentals"""
         if top_n is None:
             top_n = config.TOP_RECOMMENDATIONS
 
-        print("=" * 60)
-        print(f"TOP {top_n} STOCKS FOR FASTEST PROFIT")
-        print("=" * 60)
+        print("=" * 80)
+        print(f"TOP {top_n} STOCKS FOR FASTEST PROFIT (ENHANCED ANALYSIS)")
+        print("=" * 80)
 
         df = self.stock_scorer.generate_report(ranked_stocks, top_n)
         print(df.to_string(index=False))
 
-        print("\n" + "=" * 60)
-        print("DETAILED RECOMMENDATIONS")
-        print("=" * 60)
+        print("\n" + "=" * 80)
+        print("DETAILED RECOMMENDATIONS WITH FUNDAMENTALS")
+        print("=" * 80)
 
         for i, stock in enumerate(ranked_stocks[:top_n], 1):
-            print(f"\n{i}. {stock['symbol']} - {stock['info']['name']}")
-            print(f"   Score: {stock['composite_score']:.1f}/100")
-            print(f"   Price: ${stock['info']['price']:.2f}")
-            print(f"   Recommendation: {stock['gpt_analysis']['recommendation'].upper()}")
-            print(f"   Expected 7-Day Return: {stock['predictions']['expected_return_7d']*100:.1f}%")
-            print(f"   Expected 30-Day Return: {stock['predictions']['expected_return_30d']*100:.1f}%")
-            print(f"   Profit Potential: {stock['gpt_analysis']['profit_potential'].upper()}")
-            print(f"   Risk Score: {stock['gpt_analysis']['risk_score']:.0f}/100")
-            print(f"   Reasoning: {stock['gpt_analysis']['reasoning']}")
+            info = stock['info']
+            gpt = stock['gpt_analysis']
+            pred = stock['predictions']
+            fundamentals = stock['fundamentals']
 
-        print("\n" + "=" * 60)
+            print(f"\n{i}. {stock['symbol']} - {info['name']}")
+            print(f"   Overall Score: {stock['composite_score']:.1f}/100")
+            print(f"   Price: ${info['price']:.2f} | Sector: {info['sector']}")
+
+            # Fundamental metrics
+            print(f"\n   FUNDAMENTALS (Score: {fundamentals['fundamental_score']:.0f}/100):")
+            val = fundamentals['valuation_metrics']
+            if val.get('pe_ratio'):
+                print(f"     • P/E Ratio: {val['pe_ratio']:.2f}")
+            if val.get('ps_ratio'):
+                print(f"     • P/S Ratio: {val['ps_ratio']:.2f}")
+
+            health = fundamentals['financial_health']
+            if health.get('debt_to_equity') is not None:
+                print(f"     • Debt/Equity: {health['debt_to_equity']:.2f}")
+
+            print(f"     • Value Grade: {fundamentals['value_grade']} | Growth Grade: {fundamentals['growth_grade']}")
+
+            # Technical & Predictions
+            print(f"\n   TECHNICAL & PREDICTIONS:")
+            print(f"     • Expected 7-Day Return: {pred['expected_return_7d']*100:.1f}%")
+            print(f"     • Expected 30-Day Return: {pred['expected_return_30d']*100:.1f}%")
+            print(f"     • Distance from 52W High: {info.get('distance_from_high', 0):.1f}%")
+
+            # Risk & Recommendation
+            print(f"\n   RECOMMENDATION: {gpt['recommendation'].upper()}")
+            print(f"     • Profit Potential: {gpt['profit_potential'].upper()}")
+            print(f"     • Risk Score: {gpt['risk_score']:.0f}/100")
+            print(f"     • Reasoning: {gpt['reasoning']}")
+
+        print("\n" + "=" * 80)
+
+        # Portfolio diversification report
+        print(self.portfolio_analyzer.generate_diversification_report(diversification_analysis))
+        print("=" * 80)
 
         # Export results
         self.stock_scorer.export_results(df)
@@ -174,11 +216,11 @@ def main():
     analyzer = PennyStockAnalyzer()
 
     # Run full scan
-    ranked_stocks = analyzer.run_full_scan(include_high_growth=True)
+    ranked_stocks, diversification_analysis = analyzer.run_full_scan(include_high_growth=True)
 
     # Display results
     if ranked_stocks:
-        analyzer.display_results(ranked_stocks, top_n=config.TOP_RECOMMENDATIONS)
+        analyzer.display_results(ranked_stocks, diversification_analysis, top_n=config.TOP_RECOMMENDATIONS)
     else:
         print("No stocks could be analyzed. Please check your data sources.")
 

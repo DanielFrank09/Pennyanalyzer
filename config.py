@@ -19,6 +19,20 @@ MIN_MARKET_CAP = 10_000_000  # $10M minimum
 HIGH_GROWTH_MIN_MOMENTUM = 0.05  # 5% minimum momentum score
 HIGH_GROWTH_MIN_VOLUME_SPIKE = 1.5  # 1.5x average volume
 
+# Fundamental Analysis Thresholds
+IDEAL_PE_RATIO = 15  # P/E below this = undervalued
+MAX_PE_RATIO = 40  # P/E above this = overvalued
+IDEAL_DEBT_TO_EQUITY = 1.0  # D/E below this = healthy
+MAX_DEBT_TO_EQUITY = 2.0  # D/E above this = risky
+MIN_PROFIT_MARGIN = 0.10  # 10% minimum profit margin
+MIN_ROE = 0.15  # 15% minimum return on equity
+MIN_REVENUE_GROWTH = 0.10  # 10% minimum revenue growth
+
+# Risk Management (Enhanced)
+MAX_DISTANCE_FROM_52W_HIGH = 10  # % - stocks within this are risky
+IDEAL_DISTANCE_FROM_52W_HIGH = 30  # % - ideal entry point
+MIN_FUNDAMENTAL_SCORE = 40  # Minimum fundamental score to consider
+
 # Risk Management
 MAX_STOCKS_TO_ANALYZE = 100
 TOP_RECOMMENDATIONS = 10
@@ -28,10 +42,10 @@ TIMESFM_CONTEXT_LENGTH = 512
 TIMESFM_HORIZON_LENGTH = 30  # Predict 30 periods ahead
 TIMESFM_FREQUENCY = 'D'  # Daily
 
-# GPT Settings - Using GPT-4o-mini as "GPT-5.0 Nano"
-GPT_MODEL = 'gpt-4o-mini'  # GPT-5.0 Nano
-GPT_MAX_TOKENS = 1000
-GPT_TEMPERATURE = 0.3
+# GPT Settings - Using GPT-4o for better analysis
+GPT_MODEL = 'gpt-4o'  # Latest GPT-4 Turbo model (more accurate than mini)
+GPT_MAX_TOKENS = 1500  # Increased for comprehensive analysis
+GPT_TEMPERATURE = 0.2  # Lower temperature for more consistent analysis
 
 # Technical Indicators
 RSI_PERIOD = 14
